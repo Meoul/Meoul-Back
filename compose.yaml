@@ -1,0 +1,9 @@
+services:
+  postgres:
+    image: 'postgis/postgis:17-3.5-alpine'
+    environment:
+      - 'POSTGRES_DB=meoul'
+      - 'POSTGRES_USER=meoul'
+      - 'POSTGRES_PASSWORD=meoul'
+    ports:
+      - '5432'

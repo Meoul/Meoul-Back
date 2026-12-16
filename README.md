@@ -1,0 +1,57 @@
+# Meoul-Back
+
+> 머문 곳에는 여운이 남고, 여운은 울림이 되어 닿는다.
+
+머울의 API 서버입니다.
+
+## 시작하기
+
+Docker가 켜져 있으면 `compose.yaml`의 PostgreSQL(PostGIS)이 함께 뜹니다.
+
+```bash
+./gradlew bootRun
+```
+
+| 항목 | 버전 |
+| --- | --- |
+| Kotlin | 2.3 |
+| Spring Boot | 4.1 |
+| Java | 21 |
+| DB | PostgreSQL 17 + PostGIS |
+
+## 폴더 구조
+
+```
+src/main/kotlin/com/meoul/
+├── MeoulApplication.kt
+├── global/          도메인과 무관한 공통 (설정, 에러, 보안, 웹)
+└── {domain}/        도메인 단위 패키지 (컨트롤러, 서비스, 엔티티, 저장소, DTO)
+src/main/resources/
+├── application.yml
+└── db/migration/    Flyway 마이그레이션
+```
+
+의존 규칙
+
+- 다른 도메인은 그 도메인의 Service만 부른다. 남의 엔티티, 저장소, 컨트롤러를 직접 쓰지 않는다
+- 엔티티는 Service, 컨트롤러를 모른다
+- 트랜잭션은 Service 메서드에만 건다
+- 엔티티를 응답으로 내보내지 않는다. DTO로 옮긴다
+- 테이블을 바꿀 때는 새 마이그레이션을 더한다. 머지된 파일은 고치지 않는다
+- 비밀값은 환경 변수로만 넣는다. `application-local.yml`과 `.env`는 커밋하지 않는다
+
+## 작업 규칙
+
+| 항목 | 규칙 |
+| --- | --- |
+| 브랜치 | `main` 배포, `dev` 개발 통합(기본). 작업은 `{type}/{이슈번호}-{요약}`으로 `dev`에서 분기 |
+| 커밋 | `{type}(#{이슈번호}): {요약}` 한 줄, 한국어 |
+| 이슈 | 템플릿 3종(기능 개발, 버그 수정, 정리 작업) 중 하나, 라벨 필수 |
+| PR | 제목 `[Type] 작업 내용`, 본문 맨 위 `Closes #이슈번호` |
+| 타입 | `feat` `fix` `refactor` `docs` `chore` `test` `ci` |
+
+라벨은 타입 하나와 영역 하나를 함께 붙입니다. 예: 엔드포인트 추가는 `feature` + `api`.
+
+올리기 전에 `./gradlew build`(ktlint, 테스트)가 통과해야 합니다. CI도 같은 검사를 돌립니다.
+
+PR을 열면 CodeRabbit이 한국어로 리뷰합니다.

@@ -1,0 +1,27 @@
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+.kotlin/
+
+### 로컬 비밀값
+.env
+application-local.yml
+
+### IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### VS Code
+.vscode/
+
+### OS
+.DS_Store
+Thumbs.db

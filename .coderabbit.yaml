@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: ko-KR
+early_access: false
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  sequence_diagrams: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - dev
+      - main
+  path_filters:
+    - "!gradle/**"
+    - "!gradlew"
+    - "!gradlew.bat"
+  path_instructions:
+    - path: "src/main/kotlin/**"
+      instructions: |
+        다른 도메인 패키지는 그 패키지의 Service만 부르는지 본다. 남의 엔티티 · 저장소 · 컨트롤러를 직접 쓰면 지적한다.
+        트랜잭션은 Service 메서드에만 건다. 엔티티를 응답으로 내보내지 않고 DTO로 옮기는지 본다.
+        엔티티가 Service · 컨트롤러를 모르는지 본다.
+    - path: "src/main/resources/db/migration/**"
+      instructions: 이미 머지된 마이그레이션 파일을 고치지 않고 새 버전 파일을 더했는지 본다.
+chat:
+  auto_reply: true
