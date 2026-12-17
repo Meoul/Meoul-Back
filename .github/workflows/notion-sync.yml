@@ -1,0 +1,40 @@
+name: Notion 동기화
+
+# 이슈 · 브랜치가 바뀌면 노션 작업 DB를 GitHub의 지금 상태로 다시 맞춘다. 진행률 공식은 노션 작업 · 파트 · 마일스톤 DB에 있다.
+on:
+  issues:
+    types: [opened, edited, reopened, closed, assigned, unassigned, milestoned, demilestoned]
+  create:
+  delete:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+# 매번 전체를 다시 맞추므로 한 줄로 세우고, 밀려난 대기 실행은 다음 실행이 대신한다.
+concurrency:
+  group: notion-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event_name == 'issues' || github.event_name == 'workflow_dispatch' || github.event.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # 토큰을 쓰는 스크립트는 기본 브랜치의 것만 돌린다.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+
+      - name: 노션에 반영
+        run: node .github/scripts/notion-sync.mjs
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NOTION_TASK_DB: 438d15126a5b812da467c575f68c7330
+          NOTION_MILESTONE_DB: 438d15126a5b81899bd5e5c3704aa08a
+          NOTION_PART_PAGE: 438d15126a5b81b38a06cdbbad3003d2
