@@ -1,30 +1,33 @@
 name: Notion 동기화
 
-# 이슈 · 브랜치 · PR 상태를 노션 작업 DB에 옮긴다. 진행률 공식은 노션 작업 · 파트 · 마일스톤 DB에 있다.
+# 이슈 · 브랜치가 바뀌면 노션 작업 DB를 GitHub의 지금 상태로 다시 맞춘다. 진행률 공식은 노션 작업 · 파트 · 마일스톤 DB에 있다.
 on:
   issues:
     types: [opened, edited, reopened, closed, assigned, unassigned, milestoned, demilestoned]
-  pull_request:
-    types: [opened, reopened, edited, ready_for_review]
   create:
+  delete:
+  workflow_dispatch:
 
 permissions:
   contents: read
   issues: read
+  pull-requests: read
 
-# 같은 이슈끼리만 줄 세운다. 스크립트가 늘 최신 이슈를 읽으므로 대기 중인 이전 실행은 버려도 된다.
+# 매번 전체를 다시 맞추므로 한 줄로 세우고, 밀려난 대기 실행은 다음 실행이 대신한다.
 concurrency:
-  group: notion-sync-${{ github.event.issue.number || github.event.pull_request.number || github.ref }}
+  group: notion-sync
   cancel-in-progress: false
 
 jobs:
   sync:
-    if: github.event_name != 'create' || github.event.ref_type == 'branch'
+    if: github.event_name == 'issues' || github.event_name == 'workflow_dispatch' || github.event.ref_type == 'branch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # 토큰을 쓰는 스크립트는 기본 브랜치의 것만 돌린다.
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: .github/scripts
 
       - name: 노션에 반영
