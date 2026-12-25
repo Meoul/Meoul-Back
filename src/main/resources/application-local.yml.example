@@ -39,10 +39,3 @@ meoul:
 
   api:
     base-url: ${MEOUL_API_BASE_URL:}
-
-spring:
-  datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:57788/meoul}
-    username: ${SPRING_DATASOURCE_USERNAME:meoul}
-    password: ${SPRING_DATASOURCE_PASSWORD:meoul}
-    driver-class-name: org.postgresql.Driver
