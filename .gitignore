@@ -10,7 +10,6 @@ build/
 ### 로컬 비밀값
 .env
 .env.*
-!.env.example
 application-local.yml
 
 # External credentials
