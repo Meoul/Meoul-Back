@@ -1,8 +1,8 @@
 spring:
   application:
     name: meoul
-  config:
-    import: 'optional:file:.env[.properties]'
+  profiles:
+    default: local
   threads:
     virtual:
       enabled: true
