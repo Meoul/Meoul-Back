@@ -52,7 +52,7 @@ src/main/resources/
 
 라벨은 타입 하나와 영역 하나를 함께 붙입니다. 예: 엔드포인트 추가는 `feature` + `api`.
 
-올리기 전에 `./gradlew build`(ktlint, 테스트)가 통과해야 합니다. CI도 같은 검사를 돌립니다.
+올리기 전에 `./gradlew build`(ktlint, 테스트)가 통과해야 합니다. 테스트가 DB 컨테이너를 띄우므로 Docker가 켜져 있어야 합니다. CI도 같은 검사를 돌립니다.
 
 PR을 열면 CodeRabbit이 한국어로 리뷰합니다.
 
