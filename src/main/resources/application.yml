@@ -1,6 +1,8 @@
 spring:
   application:
     name: meoul
+  profiles:
+    default: local
   threads:
     virtual:
       enabled: true

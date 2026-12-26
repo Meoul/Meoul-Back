@@ -52,3 +52,8 @@ allOpen {
 tasks.withType<Test> {
     useJUnitPlatform()
 }
+
+// 로컬 비밀값이 jar에 섞여 나가지 않게 한다.
+tasks.withType<Jar> {
+    exclude("**/application-local.yml")
+}
