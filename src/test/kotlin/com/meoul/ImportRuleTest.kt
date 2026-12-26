@@ -1,0 +1,211 @@
+
+package com.meoul
+
+import com.meoul.architecture.ImportRule
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class ImportRuleTest {
+
+    @Test
+    fun `다른 도메인의 Entity 직접 참조를 탐지한다`() {
+        val source = """
+            package com.meoul.pin
+
+            import com.meoul.pocket.Pocket
+
+            class PinService
+        """.trimIndent()
+
+        val violations = ImportRule.findViolations(
+            files = listOf(ImportRule.parse(source)),
+            restrictedTypes = setOf("com.meoul.pocket.Pocket"),
+        )
+
+        assertEquals(1, violations.size)
+    }
+
+    @Test
+    fun `다른 도메인의 Repository 직접 참조를 탐지한다`() {
+        val source = """
+            package com.meoul.pin
+
+            import com.meoul.pocket.PocketRepository
+
+            class PinService
+        """.trimIndent()
+
+        val violations = ImportRule.findViolations(
+            files = listOf(ImportRule.parse(source)),
+            restrictedTypes = setOf("com.meoul.pocket.PocketRepository"),
+        )
+
+        assertEquals(1, violations.size)
+    }
+
+    @Test
+    fun `다른 도메인의 Controller 직접 참조를 탐지한다`() {
+        val source = """
+            package com.meoul.pin
+
+            import com.meoul.pocket.PocketController
+
+            class PinService
+        """.trimIndent()
+
+        val violations = ImportRule.findViolations(
+            files = listOf(ImportRule.parse(source)),
+            restrictedTypes = setOf("com.meoul.pocket.PocketController"),
+        )
+
+        assertEquals(1, violations.size)
+    }
+
+    @Test
+    fun `다른 도메인의 Service 참조는 허용한다`() {
+        val source = """
+            package com.meoul.pin
+
+            import com.meoul.pocket.PocketService
+
+            class PinService
+        """.trimIndent()
+
+        val restrictedTypes = setOf(
+            "com.meoul.pocket.Pocket",
+            "com.meoul.pocket.PocketRepository",
+            "com.meoul.pocket.PocketController",
+        )
+
+        val violations = ImportRule.findViolations(
+            files = listOf(ImportRule.parse(source)),
+            restrictedTypes = restrictedTypes,
+        )
+
+        assertTrue(violations.isEmpty())
+    }
+
+    @Test
+    fun `global에서 도메인 패키지를 참조하면 탐지한다`() {
+        val source = """
+            package com.meoul.global.config
+
+            import com.meoul.account.AccountService
+
+            class GlobalConfig
+        """.trimIndent()
+
+        val violations = ImportRule.findViolations(
+            files = listOf(ImportRule.parse(source)),
+            restrictedTypes = emptySet(),
+        )
+
+        assertEquals(1, violations.size)
+    }
+
+    @Test
+    fun `global에서 다른 하위 패키지를 참조해도 탐지한다`() {
+        val source = """
+            package com.meoul.global.security
+
+            import com.meoul.pin.dto.PinResponse
+
+            class SecurityConfig
+        """.trimIndent()
+
+        val violations = ImportRule.findViolations(
+            files = listOf(ImportRule.parse(source)),
+            restrictedTypes = emptySet(),
+        )
+
+        assertEquals(1, violations.size)
+    }
+
+    @Test
+    fun `같은 도메인의 Entity 참조는 허용한다`() {
+        val source = """
+            package com.meoul.pin
+
+            import com.meoul.pin.Pin
+
+            class PinService
+        """.trimIndent()
+
+        val violations = ImportRule.findViolations(
+            files = listOf(ImportRule.parse(source)),
+            restrictedTypes = setOf("com.meoul.pin.Pin"),
+        )
+
+        assertTrue(violations.isEmpty())
+    }
+
+    @Test
+    fun `다른 도메인의 wildcard import에서 제한 타입을 탐지한다`() {
+        val source = """
+            package com.meoul.pin
+
+            import com.meoul.pocket.*
+
+            class PinService
+        """.trimIndent()
+
+        val violations = ImportRule.findViolations(
+            files = listOf(ImportRule.parse(source)),
+            restrictedTypes = setOf(
+                "com.meoul.pocket.Pocket",
+                "com.meoul.pocket.PocketRepository",
+            ),
+        )
+
+        assertEquals(1, violations.size)
+    }
+
+    @Test
+    fun `다른 도메인의 alias import에서도 제한 타입을 탐지한다`() {
+        val source = """
+            package com.meoul.pin
+
+            import com.meoul.pocket.Pocket as SharedPocket
+
+            class PinService
+        """.trimIndent()
+
+        val violations = ImportRule.findViolations(
+            files = listOf(ImportRule.parse(source)),
+            restrictedTypes = setOf("com.meoul.pocket.Pocket"),
+        )
+
+        assertEquals(1, violations.size)
+    }
+
+    @Test
+    fun `Entity Repository Controller를 제한 대상으로 수집한다`() {
+        val source = """
+            package com.meoul.pocket
+
+            import jakarta.persistence.Entity
+
+            @Entity
+            class Pocket
+
+            interface PocketRepository
+
+            @RestController
+            class PocketController
+        """.trimIndent()
+
+        val restrictedTypes = ImportRule.findRestrictedTypes(
+            listOf(ImportRule.parse(source)),
+        )
+
+        assertEquals(
+            setOf(
+                "com.meoul.pocket.Pocket",
+                "com.meoul.pocket.PocketRepository",
+                "com.meoul.pocket.PocketController",
+            ),
+            restrictedTypes,
+        )
+    }
+}
