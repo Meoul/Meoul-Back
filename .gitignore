@@ -6,9 +6,18 @@ build/
 
 .kotlin/
 
+
 ### 로컬 비밀값
 .env
+.env.*
 application-local.yml
+
+# External credentials
+*.p8
+*.p12
+*firebase-adminsdk*.json
+*service-account*.json
+*serviceAccount*.json
 
 ### IntelliJ IDEA
 .idea/

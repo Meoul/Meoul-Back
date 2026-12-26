@@ -1,0 +1,41 @@
+
+# 로컬 개발용
+meoul:
+  jwt:
+    secret: ${MEOUL_JWT_SECRET:}
+  handle:
+    secret: ${MEOUL_HANDLE_SECRET:}
+
+  auth:
+    kakao:
+      app-id: ${MEOUL_AUTH_KAKAO_APP_ID:}
+    google:
+      client-ids: ${MEOUL_AUTH_GOOGLE_CLIENT_IDS:}
+    apple:
+      audiences: ${MEOUL_AUTH_APPLE_AUDIENCES:}
+      team-id: ${MEOUL_AUTH_APPLE_TEAM_ID:}
+      key-id: ${MEOUL_AUTH_APPLE_KEY_ID:}
+      private-key: ${MEOUL_AUTH_APPLE_PRIVATE_KEY:}
+
+  spot:
+    kakao:
+      rest-key: ${MEOUL_SPOT_KAKAO_REST_KEY:}
+
+  push:
+    fcm:
+      project: ${MEOUL_PUSH_FCM_PROJECT:}
+      credentials: ${MEOUL_PUSH_FCM_CREDENTIALS:}
+
+  music:
+    apple-music-team-id: ${MEOUL_MUSIC_APPLE_MUSIC_TEAM_ID:}
+    apple-music-key-id: ${MEOUL_MUSIC_APPLE_MUSIC_KEY_ID:}
+    apple-music-private-key: ${MEOUL_MUSIC_APPLE_MUSIC_PRIVATE_KEY:}
+
+  store:
+    apple:
+      bundle-id: ${MEOUL_STORE_APPLE_BUNDLE_ID:}
+      app-id: ${MEOUL_STORE_APPLE_APP_ID:}
+      environment: ${MEOUL_STORE_APPLE_ENVIRONMENT:}
+
+  api:
+    base-url: ${MEOUL_API_BASE_URL:}
