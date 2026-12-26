@@ -24,6 +24,8 @@ CREATE TABLE social_account (
     UNIQUE (provider, subject)
 );
 
+CREATE INDEX social_account_user_id_idx ON social_account (user_id);
+
 CREATE TABLE suspended_identity (
     subject_hash varchar(64) PRIMARY KEY,
     banned_until timestamptz NOT NULL
@@ -37,6 +39,8 @@ CREATE TABLE refresh_token (
     revoked_at timestamptz,
     created_at timestamptz NOT NULL
 );
+
+CREATE INDEX refresh_token_user_id_idx ON refresh_token (user_id);
 
 CREATE TABLE consent (
     id        bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
