@@ -138,7 +138,7 @@ object ImportRule {
                     }
 
                 val codeContent =
-                    file.content
+                    maskCommentsAndStrings(file.content)
                         .lineSequence()
                         .filterNot {
                             it.trimStart().startsWith("import ") ||
@@ -154,7 +154,7 @@ object ImportRule {
                             sourceDomain != "global" &&
                             targetDomain != null &&
                             targetDomain != sourceDomain &&
-                            Regex("""\b${Regex.escape(restrictedType)}\b""")
+                            qualifiedTypeRegex(restrictedType)
                                 .containsMatchIn(codeContent)
                         ) {
                             ImportViolation(
@@ -169,8 +169,9 @@ object ImportRule {
 
                 val globalQualifiedViolations =
                     if (sourceDomain == "global") {
-                        Regex("""\bcom\.meoul\.(?!global(?:\.|\b))[\w.]+""")
-                            .findAll(codeContent)
+                        Regex(
+                            """(?<![\w])com\s*\.\s*meoul\s*\.\s*(?!global(?:\s*\.\s*|\b))[\w]+(?:\s*\.\s*[\w]+)*""",
+                        ).findAll(codeContent)
                             .map { match ->
                                 ImportViolation(
                                     sourcePackage = file.packageName,
@@ -218,9 +219,159 @@ object ImportRule {
             if (imported.isWildcard) {
                 imported.name == restrictedType.substringBeforeLast(".")
             } else {
-                imported.name == restrictedType
+                imported.name == restrictedType ||
+                    imported.name.startsWith("$restrictedType.")
             }
         }
 
     private const val BASE_PACKAGE_PREFIX = "com.meoul."
+
+    private fun maskCommentsAndStrings(source: String): String {
+        val result = source.toCharArray()
+        var index = 0
+        var blockCommentDepth = 0
+        var inLineComment = false
+        var stringDelimiter: String? = null
+        var inCharLiteral = false
+
+        fun mask(position: Int) {
+            if (result[position] != '\n' && result[position] != '\r') {
+                result[position] = ' '
+            }
+        }
+
+        while (index < result.size) {
+            when {
+                blockCommentDepth > 0 -> {
+                    when {
+                        source.startsWith("/*", index) -> {
+                            mask(index)
+                            mask(index + 1)
+                            blockCommentDepth++
+                            index += 2
+                        }
+
+                        source.startsWith("*/", index) -> {
+                            mask(index)
+                            mask(index + 1)
+                            blockCommentDepth--
+                            index += 2
+                        }
+
+                        else -> {
+                            mask(index)
+                            index++
+                        }
+                    }
+                }
+
+                inLineComment -> {
+                    if (source[index] == '\n') {
+                        inLineComment = false
+                    } else {
+                        mask(index)
+                    }
+                    index++
+                }
+
+                stringDelimiter != null -> {
+                    when {
+                        stringDelimiter == "\"\"\"" &&
+                            source.startsWith("\"\"\"", index) -> {
+                            repeat(3) { mask(index + it) }
+                            index += 3
+                            stringDelimiter = null
+                        }
+
+                        stringDelimiter == "\"" && source[index] == '\\' -> {
+                            mask(index)
+                            if (index + 1 < result.size) {
+                                mask(index + 1)
+                            }
+                            index += 2
+                        }
+
+                        stringDelimiter == "\"" && source[index] == '"' -> {
+                            mask(index)
+                            index++
+                            stringDelimiter = null
+                        }
+
+                        else -> {
+                            mask(index)
+                            index++
+                        }
+                    }
+                }
+
+                inCharLiteral -> {
+                    when {
+                        source[index] == '\\' -> {
+                            mask(index)
+                            if (index + 1 < result.size) {
+                                mask(index + 1)
+                            }
+                            index += 2
+                        }
+
+                        source[index] == '\'' -> {
+                            mask(index)
+                            index++
+                            inCharLiteral = false
+                        }
+
+                        else -> {
+                            mask(index)
+                            index++
+                        }
+                    }
+                }
+
+                source.startsWith("//", index) -> {
+                    mask(index)
+                    mask(index + 1)
+                    index += 2
+                    inLineComment = true
+                }
+
+                source.startsWith("/*", index) -> {
+                    mask(index)
+                    mask(index + 1)
+                    index += 2
+                    blockCommentDepth++
+                }
+
+                source.startsWith("\"\"\"", index) -> {
+                    repeat(3) { mask(index + it) }
+                    index += 3
+                    stringDelimiter = "\"\"\""
+                }
+
+                source[index] == '"' -> {
+                    mask(index)
+                    index++
+                    stringDelimiter = "\""
+                }
+
+                source[index] == '\'' -> {
+                    mask(index)
+                    index++
+                    inCharLiteral = true
+                }
+
+                else -> index++
+            }
+        }
+
+        return String(result)
+    }
+
+    private fun qualifiedTypeRegex(qualifiedName: String): Regex {
+        val pattern =
+            qualifiedName
+                .split(".")
+                .joinToString("""\s*\.\s*""") { Regex.escape(it) }
+
+        return Regex("""(?<![\w])$pattern(?![\w])""")
+    }
 }

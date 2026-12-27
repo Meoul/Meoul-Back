@@ -289,4 +289,134 @@ class ImportRuleTest {
             restrictedTypes,
         )
     }
+
+    @Test
+    fun `주석과 문자열에 작성된 제한 타입은 참조로 판단하지 않는다`() {
+        val source =
+            """
+            package com.meoul.pin
+
+            // com.meoul.pocket.Pocket
+
+            /*
+             * com.meoul.pocket.Pocket
+             */
+
+            class PinService {
+                val description = "com.meoul.pocket.Pocket"
+            }
+            """.trimIndent()
+
+        val violations =
+            ImportRule.findViolations(
+                files = listOf(ImportRule.parse(source)),
+                restrictedTypes = setOf("com.meoul.pocket.Pocket"),
+            )
+
+        assertTrue(violations.isEmpty())
+    }
+
+    @Test
+    fun `완전 수식 타입 참조의 점 주변 줄바꿈을 허용한다`() {
+        val source =
+            """
+            package com.meoul.pin
+
+            class PinService(
+                val pocket: com.meoul.pocket.
+                    Pocket,
+            )
+            """.trimIndent()
+
+        val violations =
+            ImportRule.findViolations(
+                files = listOf(ImportRule.parse(source)),
+                restrictedTypes = setOf("com.meoul.pocket.Pocket"),
+            )
+
+        assertEquals(1, violations.size)
+    }
+
+    @Test
+    fun `global의 주석과 문자열에 작성된 도메인 타입은 참조로 판단하지 않는다`() {
+        val source =
+            """
+            package com.meoul.global.config
+
+            // com.meoul.account.AccountService
+
+            class GlobalConfig {
+                val description = "com.meoul.account.AccountService"
+            }
+            """.trimIndent()
+
+        val violations =
+            ImportRule.findViolations(
+                files = listOf(ImportRule.parse(source)),
+                restrictedTypes = emptySet(),
+            )
+
+        assertTrue(violations.isEmpty())
+    }
+
+    @Test
+    fun `global에서 점 주변 줄바꿈이 있는 도메인 타입 참조를 탐지한다`() {
+        val source =
+            """
+            package com.meoul.global.config
+
+            class GlobalConfig(
+                val service: com.meoul.
+                    account.AccountService,
+            )
+            """.trimIndent()
+
+        val violations =
+            ImportRule.findViolations(
+                files = listOf(ImportRule.parse(source)),
+                restrictedTypes = emptySet(),
+            )
+
+        assertEquals(1, violations.size)
+    }
+
+    @Test
+    fun `제한 타입의 멤버 import도 탐지한다`() {
+        val source =
+            """
+            package com.meoul.pin
+
+            import com.meoul.pocket.Pocket.Companion.create
+
+            class PinService
+            """.trimIndent()
+
+        val violations =
+            ImportRule.findViolations(
+                files = listOf(ImportRule.parse(source)),
+                restrictedTypes = setOf("com.meoul.pocket.Pocket"),
+            )
+
+        assertEquals(1, violations.size)
+    }
+
+    @Test
+    fun `다른 도메인의 중첩 제한 타입 참조를 탐지한다`() {
+        val source =
+            """
+            package com.meoul.pin
+
+            import com.meoul.account.Outer.Inner
+
+            class PinService
+            """.trimIndent()
+
+        val violations =
+            ImportRule.findViolations(
+                files = listOf(ImportRule.parse(source)),
+                restrictedTypes = setOf("com.meoul.account.Outer.Inner"),
+            )
+
+        assertEquals(1, violations.size)
+    }
 }

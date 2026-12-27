@@ -80,9 +80,7 @@ class DependencyDirectionTest {
                         it.name.endsWith("Controller") ||
                         it.name.endsWith("Repository")
                 }.mapNotNull { declaration ->
-                    declaration.packagee?.name?.let { packageName ->
-                        "$packageName.${declaration.name}"
-                    }
+                    declaration.fullyQualifiedName
                 }
 
         val interfaceTypes =
@@ -90,9 +88,7 @@ class DependencyDirectionTest {
                 .interfaces()
                 .filter { it.name.endsWith("Repository") }
                 .mapNotNull { declaration ->
-                    declaration.packagee?.name?.let { packageName ->
-                        "$packageName.${declaration.name}"
-                    }
+                    declaration.fullyQualifiedName
                 }
 
         return (classTypes + interfaceTypes).toSet()
