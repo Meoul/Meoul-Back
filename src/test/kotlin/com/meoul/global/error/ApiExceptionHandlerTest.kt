@@ -44,7 +44,7 @@ class ApiExceptionHandlerTest {
 
     @Test
     fun `핀과 텍스트 및 자리 이름 오류는 각각의 코드와 422를 반환한다`() {
-        verifyError(DomainException.PinClosing(), 422, "pin_closing", "핀이 곧 사라져서 선점할 수 없어요")
+        verifyError(DomainException.PinClosing(), 422, "pin_closing", "지금은 들을 수만 있어요")
         verifyError(DomainException.PinOutOfRange(), 422, "pin_out_of_range", "핀에서 100m 이내로 이동해 주세요")
         verifyError(DomainException.LocationSuspicious(), 422, "location_suspicious", "위치가 비정상적으로 변경됐어요. 다시 시도해 주세요")
         verifyError(DomainException.TextBlocked(), 422, "text_blocked", "사용할 수 없는 내용이 포함되어 있어요")

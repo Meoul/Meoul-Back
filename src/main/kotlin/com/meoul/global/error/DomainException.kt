@@ -10,7 +10,7 @@ sealed class DomainException(
 
     class PinProtected : DomainException("pin_protected", "보호 중인 핀이에요")
 
-    class PinClosing : DomainException("pin_closing", "핀이 곧 사라져서 선점할 수 없어요")
+    class PinClosing : DomainException("pin_closing", "지금은 들을 수만 있어요")
 
     class PinOutOfRange : DomainException("pin_out_of_range", "핀에서 100m 이내로 이동해 주세요")
 
