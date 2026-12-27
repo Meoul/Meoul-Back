@@ -5,7 +5,7 @@ import java.time.Duration
 
 @ConfigurationProperties("meoul.external.http")
 data class ExternalHttpProperties(
-    val connectTimeout: Duration = Duration.ofSeconds(3),
+    val connectTimeout: Duration = Duration.ofSeconds(2),
     val readTimeout: Duration = Duration.ofSeconds(5),
 ) {
     init {
