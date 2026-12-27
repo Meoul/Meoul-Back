@@ -1,8 +1,8 @@
-
 package com.meoul.global.error
 
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatusCode
+import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
@@ -37,6 +37,9 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
 
             is DomainException.PinHeld,
             is DomainException.PinProtected,
+            is DomainException.PinClosing,
+            is DomainException.PinOutOfRange,
+            is DomainException.LocationSuspicious,
             is DomainException.SpotOccupied,
             is DomainException.PocketFull,
             is DomainException.PocketMax,
@@ -47,7 +50,7 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
             is DomainException.NotYourTurn,
             is DomainException.AlreadyReplied,
             is DomainException.NoteTooLong,
-            is DomainException.NoteBlocked,
+            is DomainException.TextBlocked,
             is DomainException.SpotTooFar,
             is DomainException.AlreadyReported,
             is DomainException.GiftAlreadyClaimed,
@@ -77,11 +80,20 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
                 403 -> ErrorResponse("forbidden", "접근 권한이 없어요")
                 404 -> ErrorResponse("not_found", "요청한 정보를 찾을 수 없어요")
                 405 -> ErrorResponse("method_not_allowed", "지원하지 않는 요청 방식이에요")
-                500 -> ErrorResponse("server_error", "서버 오류가 발생했어요")
-                else -> return super.createResponseEntity(body, headers, statusCode, request)
+                406 -> ErrorResponse("not_acceptable", "요청한 응답 형식을 지원하지 않아요")
+                415 -> ErrorResponse("unsupported_media_type", "지원하지 않는 요청 형식이에요")
+                else ->
+                    if (statusCode.is5xxServerError) {
+                        ErrorResponse("server_error", "서버 오류가 발생했어요")
+                    } else {
+                        ErrorResponse("bad_request", "잘못된 요청이에요")
+                    }
             }
 
-        return super.createResponseEntity(error, headers, statusCode, request)
+        val responseHeaders = HttpHeaders()
+        responseHeaders.putAll(headers)
+        responseHeaders.contentType = MediaType.APPLICATION_JSON
+        return super.createResponseEntity(error, responseHeaders, statusCode, request)
     }
 
     @ExceptionHandler(Exception::class)

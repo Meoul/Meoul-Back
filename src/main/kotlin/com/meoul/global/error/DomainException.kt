@@ -10,6 +10,12 @@ sealed class DomainException(
 
     class PinProtected : DomainException("pin_protected", "보호 중인 핀이에요")
 
+    class PinClosing : DomainException("pin_closing", "핀이 곧 사라져서 선점할 수 없어요")
+
+    class PinOutOfRange : DomainException("pin_out_of_range", "핀에서 100m 이내로 이동해 주세요")
+
+    class LocationSuspicious : DomainException("location_suspicious", "위치가 비정상적으로 변경됐어요. 다시 시도해 주세요")
+
     class SpotOccupied : DomainException("spot_occupied", "이미 핀이 있는 자리예요")
 
     class PocketFull : DomainException("pocket_full", "보관함이 가득 찼어요")
@@ -32,9 +38,9 @@ sealed class DomainException(
 
     class NoteTooLong : DomainException("note_too_long", "쪽지 글자 수를 초과했어요")
 
-    class NoteBlocked : DomainException("note_blocked", "사용할 수 없는 내용이 포함되어 있어요")
+    class TextBlocked : DomainException("text_blocked", "사용할 수 없는 내용이 포함되어 있어요")
 
-    class SpotTooFar : DomainException("spot_too_far", "현재 위치에서 너무 멀어요")
+    class SpotTooFar : DomainException("spot_too_far", "현재 위치와 가까운 자리 이름을 입력해 주세요")
 
     class WriteBanned(
         val remainingDays: Int,
