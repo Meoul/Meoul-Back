@@ -419,4 +419,50 @@ class ImportRuleTest {
 
         assertEquals(1, violations.size)
     }
+
+    @Test
+    fun `서로 다른 파일에서 발생한 동일한 위반을 각각 유지한다`() {
+        val firstSource =
+            """
+            package com.meoul.pin
+
+            import com.meoul.pocket.Pocket
+
+            class PinService
+            """.trimIndent()
+
+        val secondSource =
+            """
+            package com.meoul.pin
+
+            import com.meoul.pocket.Pocket
+
+            class AnotherPinService
+            """.trimIndent()
+
+        val violations =
+            ImportRule.findViolations(
+                files =
+                    listOf(
+                        ImportRule.parse(
+                            source = firstSource,
+                            filePath = "src/main/kotlin/com/meoul/pin/PinService.kt",
+                        ),
+                        ImportRule.parse(
+                            source = secondSource,
+                            filePath = "src/main/kotlin/com/meoul/pin/AnotherPinService.kt",
+                        ),
+                    ),
+                restrictedTypes = setOf("com.meoul.pocket.Pocket"),
+            )
+
+        assertEquals(2, violations.size)
+        assertEquals(
+            setOf(
+                "src/main/kotlin/com/meoul/pin/PinService.kt",
+                "src/main/kotlin/com/meoul/pin/AnotherPinService.kt",
+            ),
+            violations.map { it.sourceFilePath }.toSet(),
+        )
+    }
 }

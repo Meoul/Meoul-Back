@@ -48,6 +48,7 @@ class DependencyDirectionTest {
                             )
                         },
                     content = File(file.path).readText(),
+                    filePath = file.path,
                 )
             }
 

@@ -10,9 +10,11 @@ data class SourceFile(
     val packageName: String,
     val imports: List<SourceImport>,
     val content: String,
+    val filePath: String = "<unknown>",
 )
 
 data class ImportViolation(
+    val sourceFilePath: String,
     val sourcePackage: String,
     val importedType: String,
     val reason: String,
@@ -38,7 +40,10 @@ object ImportRule {
             """@RestController\b[\s\S]*?\bclass\s+([A-Za-z_]\w*)""",
         )
 
-    fun parse(source: String): SourceFile {
+    fun parse(
+        source: String,
+        filePath: String = "<unknown>",
+    ): SourceFile {
         val packageName =
             packageRegex
                 .find(source)
@@ -62,6 +67,7 @@ object ImportRule {
             packageName = packageName,
             imports = imports,
             content = source,
+            filePath = filePath,
         )
     }
 
@@ -118,6 +124,7 @@ object ImportRule {
                                 targetDomain != "global" ->
                                 ImportViolation(
                                     sourcePackage = file.packageName,
+                                    sourceFilePath = file.filePath,
                                     importedType = imported.name,
                                     reason = "global 패키지는 도메인 패키지를 참조할 수 없습니다.",
                                 )
@@ -129,6 +136,7 @@ object ImportRule {
                                 importsRestrictedType(imported, restrictedTypes) ->
                                 ImportViolation(
                                     sourcePackage = file.packageName,
+                                    sourceFilePath = file.filePath,
                                     importedType = imported.name,
                                     reason = "다른 도메인의 Entity, Repository, Controller를 직접 참조할 수 없습니다.",
                                 )
@@ -159,6 +167,7 @@ object ImportRule {
                         ) {
                             ImportViolation(
                                 sourcePackage = file.packageName,
+                                sourceFilePath = file.filePath,
                                 importedType = restrictedType,
                                 reason = "다른 도메인의 Entity, Repository, Controller를 직접 참조할 수 없습니다.",
                             )
@@ -175,6 +184,7 @@ object ImportRule {
                             .map { match ->
                                 ImportViolation(
                                     sourcePackage = file.packageName,
+                                    sourceFilePath = file.filePath,
                                     importedType = match.value,
                                     reason = "global 패키지는 도메인 패키지를 참조할 수 없습니다.",
                                 )
