@@ -19,6 +19,8 @@ import java.time.Instant
 class AccountRepositoryTest(
     @Autowired private val appUserRepository: AppUserRepository,
     @Autowired private val socialAccountRepository: SocialAccountRepository,
+    @Autowired private val refreshTokenRepository: RefreshTokenRepository,
+    @Autowired private val consentRepository: ConsentRepository,
     @Autowired private val entityManager: EntityManager,
 ) {
     @Test
@@ -52,6 +54,46 @@ class AccountRepositoryTest(
 
         assertThat(found?.pocketCapacity).isEqualTo(3)
         assertThat(found?.timeZone).isEqualTo("Asia/Seoul")
+    }
+
+    @Test
+    fun `저장한 리프레시 토큰을 해시로 다시 찾는다`() {
+        val user = saveUser()
+        val now = Instant.now()
+        val saved =
+            refreshTokenRepository.saveAndFlush(
+                RefreshToken(
+                    userId = user.id,
+                    tokenHash = "hash-1",
+                    expiresAt = now.plusSeconds(60),
+                    createdAt = now,
+                ),
+            )
+        entityManager.clear()
+
+        val found = refreshTokenRepository.findByTokenHash("hash-1")
+
+        assertThat(found?.id).isEqualTo(saved.id)
+        assertThat(found?.userId).isEqualTo(user.id)
+    }
+
+    @Test
+    fun `저장한 동의를 id로 다시 읽는다`() {
+        val user = saveUser()
+        val saved =
+            consentRepository.saveAndFlush(
+                Consent(
+                    userId = user.id,
+                    version = 1,
+                    agreedAt = Instant.now(),
+                ),
+            )
+        entityManager.clear()
+
+        val found = consentRepository.findByIdOrNull(saved.id)
+
+        assertThat(found?.userId).isEqualTo(user.id)
+        assertThat(found?.version).isEqualTo(1)
     }
 
     private fun saveUser(): AppUser =
