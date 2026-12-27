@@ -3,6 +3,7 @@ package com.meoul
 
 import com.lemonappdev.konsist.api.Konsist
 import com.meoul.architecture.ImportRule
+import com.meoul.architecture.RestrictedTypeCandidate
 import com.meoul.architecture.SourceFile
 import com.meoul.architecture.SourceImport
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -52,46 +53,35 @@ class DependencyDirectionTest {
                 )
             }
 
+        val declarations =
+            scope.classes().mapNotNull { declaration ->
+                declaration.fullyQualifiedName?.let { name ->
+                    RestrictedTypeCandidate(
+                        fullyQualifiedName = name,
+                        isClass = true,
+                        isEntity = declaration.hasAnnotationWithName("Entity"),
+                        isRestController = declaration.hasAnnotationWithName("RestController"),
+                    )
+                }
+            } +
+                scope.interfaces().mapNotNull { declaration ->
+                    declaration.fullyQualifiedName?.let { name ->
+                        RestrictedTypeCandidate(
+                            fullyQualifiedName = name,
+                            isClass = false,
+                        )
+                    }
+                }
+
         val violations =
             ImportRule.findViolations(
                 files = files,
-                restrictedTypes = findRestrictedTypes(),
+                restrictedTypes = ImportRule.findRestrictedTypes(declarations),
             )
 
         assertTrue(
             violations.isEmpty(),
             "금지된 도메인 의존성을 참조하고 있습니다: $violations",
         )
-    }
-
-    /**
-     * 다른 도메인에서 직접 참조할 수 없는 타입을 수집한다.
-     *
-     * Entity: @Entity 클래스
-     * Repository: 이름이 Repository로 끝나는 클래스 또는 인터페이스
-     * Controller: 이름이 Controller로 끝나는 클래스
-     */
-    private fun findRestrictedTypes(): Set<String> {
-        val classTypes =
-            scope
-                .classes()
-                .filter {
-                    it.hasAnnotationWithName("Entity") ||
-                        it.hasAnnotationWithName("RestController") ||
-                        it.name.endsWith("Controller") ||
-                        it.name.endsWith("Repository")
-                }.mapNotNull { declaration ->
-                    declaration.fullyQualifiedName
-                }
-
-        val interfaceTypes =
-            scope
-                .interfaces()
-                .filter { it.name.endsWith("Repository") }
-                .mapNotNull { declaration ->
-                    declaration.fullyQualifiedName
-                }
-
-        return (classTypes + interfaceTypes).toSet()
     }
 }

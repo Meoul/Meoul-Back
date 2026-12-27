@@ -2,6 +2,7 @@
 package com.meoul
 
 import com.meoul.architecture.ImportRule
+import com.meoul.architecture.RestrictedTypeCandidate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -199,38 +200,6 @@ class ImportRuleTest {
     }
 
     @Test
-    fun `Entity Repository Controller를 제한 대상으로 수집한다`() {
-        val source =
-            """
-            package com.meoul.pocket
-
-            import jakarta.persistence.Entity
-
-            @Entity
-            class Pocket
-
-            interface PocketRepository
-
-            @RestController
-            class PocketController
-            """.trimIndent()
-
-        val restrictedTypes =
-            ImportRule.findRestrictedTypes(
-                listOf(ImportRule.parse(source)),
-            )
-
-        assertEquals(
-            setOf(
-                "com.meoul.pocket.Pocket",
-                "com.meoul.pocket.PocketRepository",
-                "com.meoul.pocket.PocketController",
-            ),
-            restrictedTypes,
-        )
-    }
-
-    @Test
     fun `import 없이 완전 수식 Entity 참조를 사용해도 탐지한다`() {
         val source =
             """
@@ -271,21 +240,43 @@ class ImportRuleTest {
     }
 
     @Test
-    fun `클래스 형태 Repository도 제한 대상으로 수집한다`() {
-        val source =
-            """
-            package com.meoul.pocket
-
-            class PocketRepository
-            """.trimIndent()
-
+    fun `Entity Repository Controller를 제한 대상으로 수집한다`() {
         val restrictedTypes =
             ImportRule.findRestrictedTypes(
-                listOf(ImportRule.parse(source)),
+                listOf(
+                    RestrictedTypeCandidate(
+                        fullyQualifiedName = "com.meoul.pocket.Pocket",
+                        isClass = true,
+                        isEntity = true,
+                    ),
+                    RestrictedTypeCandidate(
+                        fullyQualifiedName = "com.meoul.pocket.PocketRepository",
+                        isClass = false,
+                    ),
+                    RestrictedTypeCandidate(
+                        fullyQualifiedName = "com.meoul.pocket.PocketController",
+                        isClass = true,
+                        isRestController = true,
+                    ),
+                    RestrictedTypeCandidate(
+                        fullyQualifiedName = "com.meoul.pocket.PinController",
+                        isClass = true,
+                    ),
+                    RestrictedTypeCandidate(
+                        fullyQualifiedName = "com.meoul.pocket.AnotherRepository",
+                        isClass = true,
+                    ),
+                ),
             )
 
         assertEquals(
-            setOf("com.meoul.pocket.PocketRepository"),
+            setOf(
+                "com.meoul.pocket.Pocket",
+                "com.meoul.pocket.PocketRepository",
+                "com.meoul.pocket.PocketController",
+                "com.meoul.pocket.AnotherRepository",
+                "com.meoul.pocket.PinController",
+            ),
             restrictedTypes,
         )
     }

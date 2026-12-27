@@ -13,6 +13,13 @@ data class SourceFile(
     val filePath: String = "<unknown>",
 )
 
+data class RestrictedTypeCandidate(
+    val fullyQualifiedName: String,
+    val isClass: Boolean,
+    val isEntity: Boolean = false,
+    val isRestController: Boolean = false,
+)
+
 data class ImportViolation(
     val sourceFilePath: String,
     val sourcePackage: String,
@@ -26,19 +33,6 @@ object ImportRule {
 
     private val importRegex =
         Regex("""(?m)^\s*import\s+([\w.*]+)""")
-
-    private val declarationRegex =
-        Regex("""\b(?:class|interface|object)\s+([A-Za-z_]\w*)""")
-
-    private val entityRegex =
-        Regex(
-            """@(?:jakarta\.persistence\.)?Entity\b[\s\S]*?\bclass\s+([A-Za-z_]\w*)""",
-        )
-
-    private val restControllerRegex =
-        Regex(
-            """@RestController\b[\s\S]*?\bclass\s+([A-Za-z_]\w*)""",
-        )
 
     fun parse(
         source: String,
@@ -71,36 +65,20 @@ object ImportRule {
         )
     }
 
-    /**
-     * Entity, Repository, Controller를 외부 도메인에서
-     * 직접 참조할 수 없는 타입으로 수집한다.
-     */
-    fun findRestrictedTypes(files: List<SourceFile>): Set<String> =
-        files
-            .flatMap { file ->
-                val entityNames =
-                    entityRegex
-                        .findAll(file.content)
-                        .map { it.groupValues[1] }
-                        .toSet()
+    fun findRestrictedTypes(declarations: List<RestrictedTypeCandidate>): Set<String> =
+        declarations
+            .filter { declaration ->
+                val name = declaration.fullyQualifiedName.substringAfterLast(".")
 
-                val restControllerNames =
-                    restControllerRegex
-                        .findAll(file.content)
-                        .map { it.groupValues[1] }
-                        .toSet()
-
-                declarationRegex
-                    .findAll(file.content)
-                    .map { it.groupValues[1] }
-                    .filter { name ->
-                        name in entityNames ||
-                            name in restControllerNames ||
-                            name.endsWith("Repository") ||
-                            name.endsWith("Controller")
-                    }.map { "${file.packageName}.$it" }
-                    .toSet()
-            }.toSet()
+                declaration.isEntity ||
+                    declaration.isRestController ||
+                    (
+                        declaration.isClass &&
+                            (name.endsWith("Repository") || name.endsWith("Controller"))
+                    ) ||
+                    (!declaration.isClass && name.endsWith("Repository"))
+            }.map { it.fullyQualifiedName }
+            .toSet()
 
     /**
      * 도메인 간 의존성과 global 패키지의 도메인 참조를 검사한다.
