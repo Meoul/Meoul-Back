@@ -1,4 +1,3 @@
-
 package com.meoul.architecture
 
 data class SourceImport(
@@ -214,144 +213,191 @@ object ImportRule {
 
     private const val BASE_PACKAGE_PREFIX = "com.meoul."
 
-    private fun maskCommentsAndStrings(source: String): String {
-        val result = source.toCharArray()
-        var index = 0
-        var blockCommentDepth = 0
-        var inLineComment = false
-        var stringDelimiter: String? = null
-        var inCharLiteral = false
+    private fun maskCommentsAndStrings(source: String): String = SourceMasker(source).mask()
 
-        fun mask(position: Int) {
-            if (result[position] != '\n' && result[position] != '\r') {
-                result[position] = ' '
-            }
+    /**
+     * 주석과 문자열 본문은 마스킹하되, 문자열 템플릿의 ${...} 식은 검사 대상으로 남긴다.
+     */
+    private class SourceMasker(
+        private val source: String,
+    ) {
+        private val result = source.toCharArray()
+
+        fun mask(): String {
+            scanCode(start = 0, stopAtClosingBrace = false)
+            return String(result)
         }
 
-        while (index < result.size) {
-            when {
-                blockCommentDepth > 0 -> {
-                    when {
-                        source.startsWith("/*", index) -> {
-                            mask(index)
-                            mask(index + 1)
-                            blockCommentDepth++
-                            index += 2
-                        }
+        /**
+         * Kotlin 코드 영역을 순회한다. stopAtClosingBrace가 true이면
+         * 템플릿 식의 최상위 닫는 중괄호에서 순회를 종료한다.
+         */
+        private fun scanCode(
+            start: Int,
+            stopAtClosingBrace: Boolean,
+        ): Int {
+            var index = start
+            var braceDepth = 0
 
-                        source.startsWith("*/", index) -> {
-                            mask(index)
-                            mask(index + 1)
-                            blockCommentDepth--
-                            index += 2
-                        }
-
-                        else -> {
-                            mask(index)
-                            index++
-                        }
-                    }
-                }
-
-                inLineComment -> {
-                    if (source[index] == '\n') {
-                        inLineComment = false
-                    } else {
+            while (index < source.length) {
+                when {
+                    source.startsWith("//", index) -> {
                         mask(index)
-                    }
-                    index++
-                }
-
-                stringDelimiter != null -> {
-                    when {
-                        stringDelimiter == "\"\"\"" &&
-                            source.startsWith("\"\"\"", index) -> {
-                            repeat(3) { mask(index + it) }
-                            index += 3
-                            stringDelimiter = null
-                        }
-
-                        stringDelimiter == "\"" && source[index] == '\\' -> {
-                            mask(index)
-                            if (index + 1 < result.size) {
-                                mask(index + 1)
-                            }
-                            index += 2
-                        }
-
-                        stringDelimiter == "\"" && source[index] == '"' -> {
-                            mask(index)
-                            index++
-                            stringDelimiter = null
-                        }
-
-                        else -> {
+                        mask(index + 1)
+                        index += 2
+                        while (index < source.length && source[index] != '\n' && source[index] != '\r') {
                             mask(index)
                             index++
                         }
                     }
-                }
 
-                inCharLiteral -> {
-                    when {
-                        source[index] == '\\' -> {
-                            mask(index)
-                            if (index + 1 < result.size) {
-                                mask(index + 1)
-                            }
-                            index += 2
-                        }
-
-                        source[index] == '\'' -> {
-                            mask(index)
-                            index++
-                            inCharLiteral = false
-                        }
-
-                        else -> {
-                            mask(index)
-                            index++
-                        }
+                    source.startsWith("/*", index) -> {
+                        index = scanBlockComment(index)
                     }
-                }
 
-                source.startsWith("//", index) -> {
-                    mask(index)
-                    mask(index + 1)
-                    index += 2
-                    inLineComment = true
-                }
+                    source.startsWith("\"\"\"", index) -> {
+                        index = scanString(index, raw = true)
+                    }
 
-                source.startsWith("/*", index) -> {
-                    mask(index)
-                    mask(index + 1)
-                    index += 2
-                    blockCommentDepth++
-                }
+                    source[index] == '"' -> {
+                        index = scanString(index, raw = false)
+                    }
 
-                source.startsWith("\"\"\"", index) -> {
-                    repeat(3) { mask(index + it) }
-                    index += 3
-                    stringDelimiter = "\"\"\""
-                }
+                    source[index] == '\'' -> {
+                        index = scanCharLiteral(index)
+                    }
 
-                source[index] == '"' -> {
-                    mask(index)
-                    index++
-                    stringDelimiter = "\""
-                }
+                    stopAtClosingBrace && source[index] == '}' -> {
+                        if (braceDepth == 0) {
+                            mask(index)
+                            return index + 1
+                        }
+                        braceDepth--
+                        index++
+                    }
 
-                source[index] == '\'' -> {
-                    mask(index)
-                    index++
-                    inCharLiteral = true
-                }
+                    stopAtClosingBrace && source[index] == '{' -> {
+                        braceDepth++
+                        index++
+                    }
 
-                else -> index++
+                    else -> index++
+                }
             }
+
+            return index
         }
 
-        return String(result)
+        private fun scanBlockComment(start: Int): Int {
+            var index = start
+            var depth = 0
+
+            while (index < source.length) {
+                when {
+                    source.startsWith("/*", index) -> {
+                        mask(index)
+                        mask(index + 1)
+                        depth++
+                        index += 2
+                    }
+
+                    source.startsWith("*/", index) -> {
+                        mask(index)
+                        mask(index + 1)
+                        depth--
+                        index += 2
+                        if (depth == 0) return index
+                    }
+
+                    else -> {
+                        mask(index)
+                        index++
+                    }
+                }
+            }
+
+            return index
+        }
+
+        private fun scanString(
+            start: Int,
+            raw: Boolean,
+        ): Int {
+            val delimiterLength = if (raw) 3 else 1
+            repeat(delimiterLength) { mask(start + it) }
+            var index = start + delimiterLength
+
+            while (index < source.length) {
+                when {
+                    source.startsWith("\${", index) -> {
+                        mask(index)
+                        mask(index + 1)
+                        index = scanCode(index + 2, stopAtClosingBrace = true)
+                    }
+
+                    raw && source.startsWith("\"\"\"", index) -> {
+                        // 종료 구분자 뒤에 따옴표가 연속되어도 문자열 종료 지점 전체를 소비한다.
+                        while (index < source.length && source[index] == '"') {
+                            mask(index)
+                            index++
+                        }
+                        return index
+                    }
+
+                    !raw && source[index] == '\\' -> {
+                        mask(index)
+                        if (index + 1 < source.length) mask(index + 1)
+                        index += 2
+                    }
+
+                    !raw && source[index] == '"' -> {
+                        mask(index)
+                        return index + 1
+                    }
+
+                    else -> {
+                        mask(index)
+                        index++
+                    }
+                }
+            }
+
+            return index
+        }
+
+        private fun scanCharLiteral(start: Int): Int {
+            var index = start
+            mask(index)
+            index++
+
+            while (index < source.length) {
+                when {
+                    source[index] == '\\' -> {
+                        mask(index)
+                        if (index + 1 < source.length) mask(index + 1)
+                        index += 2
+                    }
+
+                    source[index] == '\'' -> {
+                        mask(index)
+                        return index + 1
+                    }
+
+                    else -> {
+                        mask(index)
+                        index++
+                    }
+                }
+            }
+
+            return index
+        }
+
+        private fun mask(index: Int) {
+            if (source[index] != '\n' && source[index] != '\r') {
+                result[index] = ' '
+            }
+        }
     }
 
     private fun qualifiedTypeRegex(qualifiedName: String): Regex {

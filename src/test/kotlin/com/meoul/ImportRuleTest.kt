@@ -1,4 +1,3 @@
-
 package com.meoul
 
 import com.meoul.architecture.ImportRule
@@ -305,6 +304,63 @@ class ImportRuleTest {
             )
 
         assertTrue(violations.isEmpty())
+    }
+
+    @Test
+    fun `CR 줄바꿈으로 끝나는 줄 주석 뒤의 코드도 검사한다`() {
+        val source =
+            "package com.meoul.pin\n" +
+                "// comment\r" +
+                "class PinService(val pocket: com.meoul.pocket.Pocket)"
+
+        val violations =
+            ImportRule.findViolations(
+                files = listOf(ImportRule.parse(source)),
+                restrictedTypes = setOf("com.meoul.pocket.Pocket"),
+            )
+
+        assertEquals(1, violations.size)
+    }
+
+    @Test
+    fun `raw 문자열 종료부의 연속 따옴표 뒤에 있는 코드도 검사한다`() {
+        val rawString = "\"\"\"q\"\"\"\""
+        val source =
+            """
+            package com.meoul.pin
+
+            val text = $rawString
+            class PinService(val pocket: com.meoul.pocket.Pocket)
+            """.trimIndent()
+
+        val violations =
+            ImportRule.findViolations(
+                files = listOf(ImportRule.parse(source)),
+                restrictedTypes = setOf("com.meoul.pocket.Pocket"),
+            )
+
+        assertEquals(1, violations.size)
+    }
+
+    @Test
+    fun `문자열 템플릿 내부의 완전 수식 타입 참조를 탐지한다`() {
+        val source =
+            """
+            package com.meoul.pin
+
+            val description = "${'$'}{run {
+                val text = "nested string"
+                com.meoul.order.entity.Order::class.simpleName
+            }}"
+            """.trimIndent()
+
+        val violations =
+            ImportRule.findViolations(
+                files = listOf(ImportRule.parse(source)),
+                restrictedTypes = setOf("com.meoul.order.entity.Order"),
+            )
+
+        assertEquals(1, violations.size)
     }
 
     @Test
