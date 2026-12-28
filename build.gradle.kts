@@ -37,6 +37,8 @@ dependencies {
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation("com.lemonappdev:konsist:0.18.1")
+    implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
+    testImplementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server-test")
 }
 
 kotlin {

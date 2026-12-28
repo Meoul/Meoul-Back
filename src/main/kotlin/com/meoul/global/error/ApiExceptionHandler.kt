@@ -4,6 +4,8 @@ import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatusCode
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
+import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.core.AuthenticationException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
@@ -17,11 +19,27 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
             .status(statusOf(e))
             .body(ErrorResponse(code = e.code, message = e.message))
 
+    @ExceptionHandler(AuthenticationException::class)
+    fun handleAuthentication(e: AuthenticationException): ResponseEntity<ErrorResponse> =
+        ResponseEntity
+            .status(401)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(ErrorResponse("unauthorized", "로그인이 필요해요"))
+
+    @ExceptionHandler(AccessDeniedException::class)
+    fun handleAccessDenied(e: AccessDeniedException): ResponseEntity<ErrorResponse> =
+        ResponseEntity
+            .status(403)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(ErrorResponse("forbidden", "접근 권한이 없어요"))
+
     private fun statusOf(e: DomainException): Int =
         when (e) {
             is DomainException.PinTaken -> 409
 
-            is DomainException.SocialInvalid -> 401
+            is DomainException.Unauthorized,
+            is DomainException.SocialInvalid,
+            -> 401
 
             is DomainException.WriteBanned -> 403
 
