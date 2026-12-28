@@ -132,6 +132,47 @@ class TokenServiceTest(
         assertThat(isRevoked(tokens)).isFalse()
     }
 
+    @Test
+    fun `갱신으로 바뀐 토큰으로 로그아웃하면 새 토큰도 폐기한다`() {
+        val first = tokenService.issue(user)
+        val second = tokenService.refresh(first.refreshToken)
+        val otherUser = tokenService.issue(saveUser())
+
+        tokenService.logout(userId = user.id, refreshToken = first.refreshToken)
+
+        assertThat(isRevoked(second)).isTrue()
+        assertThat(isRevoked(otherUser)).isFalse()
+    }
+
+    @Test
+    fun `갱신과 로그아웃이 동시에 와도 남는 토큰이 없다`() {
+        Executors.newFixedThreadPool(2).use { executor ->
+            // 실행 순서가 매번 달라 여러 번 반복한다.
+            repeat(20) {
+                val tokens = tokenService.issue(user)
+                val barrier = CyclicBarrier(2)
+                val refresh =
+                    executor.submit {
+                        barrier.await()
+                        // 로그아웃이 먼저 끝나면 갱신은 401로 실패하는 것이 맞다.
+                        try {
+                            tokenService.refresh(tokens.refreshToken)
+                        } catch (_: DomainException.Unauthorized) {
+                        }
+                    }
+                val logout =
+                    executor.submit {
+                        barrier.await()
+                        tokenService.logout(userId = user.id, refreshToken = tokens.refreshToken)
+                    }
+                refresh.get()
+                logout.get()
+
+                assertThat(refreshTokenRepository.findAll()).allMatch { it.isRevoked() }
+            }
+        }
+    }
+
     private fun isRevoked(tokens: TokenResponse): Boolean =
         requireNotNull(
             refreshTokenRepository.findByTokenHash(

@@ -51,10 +51,19 @@ class TokenService(
         userId: Long,
         refreshToken: String,
     ) {
-        refreshTokenRepository
-            .findByTokenHash(RandomToken.hash(refreshToken))
-            ?.takeIf { it.userId == userId }
-            ?.revoke(Instant.now())
+        val tokenHash = RandomToken.hash(refreshToken)
+        // 갱신과 같은 순서로 회원 행을 먼저 잠가, 동시에 온 갱신이 끝난 뒤의 상태를 본다.
+        val user = appUserRepository.findByRefreshTokenHashForUpdate(tokenHash) ?: return
+        if (user.id != userId) return
+        val token = refreshTokenRepository.findByTokenHash(tokenHash) ?: return
+        val now = Instant.now()
+
+        // 이미 갱신된 토큰이면 새로 발급된 토큰이 남지 않게 전부 폐기한다.
+        if (token.isRevoked()) {
+            refreshTokenRepository.revokeAllByUserId(userId = userId, now = now)
+            return
+        }
+        token.revoke(now)
     }
 
     private fun createTokens(
