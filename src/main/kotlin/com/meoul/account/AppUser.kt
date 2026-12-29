@@ -1,5 +1,6 @@
 package com.meoul.account
 
+import com.meoul.global.error.DomainException
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
@@ -57,4 +58,35 @@ class AppUser(
 
     var withdrawnAt: Instant? = null
         protected set
+
+    fun changeNickname(nickname: String) {
+        if (!NICKNAME.matches(nickname)) throw DomainException.NicknameInvalid()
+        this.nickname = nickname
+    }
+
+    fun changeMusicApp(musicApp: MusicApp) {
+        this.musicApp = musicApp
+    }
+
+    // 하나만 바꾸는 길은 없다. null은 지운다는 뜻이다.
+    fun changeDemographics(
+        birthYear: Int?,
+        gender: Gender?,
+        currentYear: Int,
+    ) {
+        if (birthYear != null && currentYear - birthYear !in ALLOWED_AGES) {
+            throw DomainException.BirthYearInvalid()
+        }
+        this.birthYear = birthYear
+        this.gender = gender
+    }
+
+    fun takeNotice(): PendingNotice? = pendingNotice.also { pendingNotice = null }
+
+    fun writeBanUntilAt(now: Instant): Instant? = writeBanUntil?.takeIf { it > now }
+
+    companion object {
+        private val NICKNAME = Regex("[가-힣a-zA-Z0-9]{2,10}")
+        private val ALLOWED_AGES = 14..99
+    }
 }
