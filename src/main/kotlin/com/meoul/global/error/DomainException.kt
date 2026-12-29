@@ -4,6 +4,8 @@ sealed class DomainException(
     val code: String,
     override val message: String,
 ) : RuntimeException(message) {
+    class Unauthorized : DomainException("unauthorized", "로그인이 필요해요")
+
     class PinTaken : DomainException("pin_taken", "다른 사람이 먼저 가져갔어요")
 
     class PinHeld : DomainException("pin_held", "다른 사람이 이 핀을 잡고 있어요")
