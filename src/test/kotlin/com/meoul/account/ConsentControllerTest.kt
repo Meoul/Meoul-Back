@@ -76,6 +76,14 @@ class ConsentControllerTest(
     }
 
     @Test
+    fun `처음 동의한 응답과 다시 조회한 응답의 동의 시각이 같다`() {
+        val first = consentService.agree(userId = user.id, version = Consent.CURRENT_VERSION)
+        val latest = consentService.latest(user.id)
+
+        assertThat(latest?.agreedAt).isEqualTo(first.agreedAt)
+    }
+
+    @Test
     fun `여러 번 동의했으면 가장 높은 버전을 반환한다`() {
         listOf(1, 3, 2).forEach { version ->
             consentRepository.save(

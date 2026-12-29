@@ -1,6 +1,7 @@
 package com.meoul.account
 
 import com.meoul.global.security.CurrentUserId
+import jakarta.validation.Valid
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -16,7 +17,7 @@ class ConsentController(
     @PostMapping
     fun agree(
         @CurrentUserId userId: Long,
-        @RequestBody request: ConsentRequest,
+        @Valid @RequestBody request: ConsentRequest,
     ): ConsentResponse = consentService.agree(userId = userId, version = request.version)
 
     // null을 그대로 반환하면 본문이 비어, JSON null이 나가게 Optional로 감싼다.

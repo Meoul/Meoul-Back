@@ -1,6 +1,7 @@
 package com.meoul.account
 
 import com.meoul.global.security.CurrentUserId
+import jakarta.validation.Valid
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PutMapping
@@ -21,12 +22,12 @@ class UserController(
     @PatchMapping
     fun update(
         @CurrentUserId userId: Long,
-        @RequestBody request: UpdateMeRequest,
+        @Valid @RequestBody request: UpdateMeRequest,
     ): UserResponse = userService.update(userId = userId, request = request)
 
     @PutMapping("/demographics")
     fun updateDemographics(
         @CurrentUserId userId: Long,
-        @RequestBody request: UpdateDemographicsRequest,
+        @Valid @RequestBody request: UpdateDemographicsRequest,
     ): UserResponse = userService.updateDemographics(userId = userId, request = request)
 }
