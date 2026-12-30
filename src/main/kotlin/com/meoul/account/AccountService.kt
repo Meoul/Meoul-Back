@@ -30,8 +30,7 @@ class AccountService(
         val account =
             socialAccountRepository.findByProviderAndSubject(
                 provider = provider,
-                subject =
-                subject,
+                subject = subject,
             )
         val user =
             if (account == null) {
@@ -69,8 +68,7 @@ class AccountService(
             SocialAccount(
                 userId = user.id,
                 provider = provider,
-                subject =
-                subject,
+                subject = subject,
                 createdAt = now,
             ),
         )

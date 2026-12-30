@@ -22,8 +22,7 @@ class SocialAuthConfig {
         IdTokenVerifier(
             jwkSource =
                 jwkSource(
-                    url =
-                        "https://www.googleapis.com/oauth2/v3/certs",
+                    url = "https://www.googleapis.com/oauth2/v3/certs",
                     http = http,
                 ),
             issuers =
@@ -42,8 +41,7 @@ class SocialAuthConfig {
         IdTokenVerifier(
             jwkSource =
                 jwkSource(
-                    url =
-                        "https://appleid.apple.com/auth/keys",
+                    url = "https://appleid.apple.com/auth/keys",
                     http = http,
                 ),
             issuers = setOf("https://appleid.apple.com"),

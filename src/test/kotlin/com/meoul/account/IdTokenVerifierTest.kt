@@ -31,7 +31,7 @@ class IdTokenVerifierTest {
         )
 
     @Test
-    fun `서명과 발급자,대상이 맞으면 사용자 고유값을 반환한다`() {
+    fun `서명과 발급자, 대상이 맞으면 사용자 고유값을 반환한다`() {
         assertThat(verifier.verify(idToken())).isEqualTo("google-sub")
         assertThat(
             verifier.verify(

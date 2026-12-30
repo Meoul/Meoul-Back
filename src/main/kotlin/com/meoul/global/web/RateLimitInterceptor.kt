@@ -23,8 +23,7 @@ class RateLimitInterceptor(
         handler: Any,
     ): Boolean {
         if (!buckets.get(request.remoteAddr).tryConsume(1)) {
-            throw
-            DomainException.TooManyRequests()
+            throw DomainException.TooManyRequests()
         }
         return true
     }
