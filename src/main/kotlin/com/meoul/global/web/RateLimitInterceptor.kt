@@ -15,6 +15,7 @@ class RateLimitInterceptor(
         Caffeine
             .newBuilder()
             .expireAfterAccess(WINDOW)
+            .maximumSize(MAX_CLIENTS)
             .build<String, Bucket> { newBucket() }
 
     override fun preHandle(
@@ -37,5 +38,6 @@ class RateLimitInterceptor(
 
     companion object {
         private val WINDOW = Duration.ofMinutes(1)
+        private const val MAX_CLIENTS = 10_000L
     }
 }

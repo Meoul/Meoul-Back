@@ -23,6 +23,7 @@ class TestcontainersConfiguration {
     fun testSecrets(): DynamicPropertyRegistrar =
         DynamicPropertyRegistrar { registry ->
             registry.add("meoul.jwt.secret") { "test-only-jwt-secret-0123456789abcdef" }
+            registry.add("meoul.handle.secret") { "test-only-handle-secret-0123456789abcdef" }
             registry.add("meoul.auth.kakao.app-id") { "1234" }
             registry.add("meoul.auth.google.client-ids") { "test-google-client" }
             registry.add("meoul.auth.apple.audiences") { "test-apple-audience" }

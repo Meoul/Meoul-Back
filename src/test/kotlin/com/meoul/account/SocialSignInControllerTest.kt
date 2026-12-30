@@ -2,6 +2,7 @@ package com.meoul.account
 
 import com.meoul.TestcontainersConfiguration
 import com.meoul.global.error.DomainException
+import com.meoul.global.security.HmacHasher
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -36,6 +37,7 @@ class SocialSignInControllerTest(
     @Autowired private val suspendedIdentityRepository: SuspendedIdentityRepository,
     @Autowired private val consentRepository: ConsentRepository,
     @Autowired private val refreshTokenRepository: RefreshTokenRepository,
+    @Autowired private val hmacHasher: HmacHasher,
 ) {
     @MockitoBean
     private lateinit var kakaoTokenVerifier: KakaoTokenVerifier
@@ -139,6 +141,8 @@ class SocialSignInControllerTest(
             """{"provider":"naver","token":"good"}""",
             """{"provider":"kakao"}""",
             """{"token":"good"}""",
+            """{"provider":"kakao","token":"${"a".repeat(4097)}"}""",
+            """{"provider":"google","token":"good","idToken":"${"a".repeat(4097)}"}""",
         ).forEach { body ->
             signIn(body).andExpect {
                 status { isBadRequest() }
@@ -170,7 +174,7 @@ class SocialSignInControllerTest(
         val bannedUntil = Instant.now().plus(Duration.ofDays(10)).truncatedTo(ChronoUnit.MICROS)
         suspendedIdentityRepository.save(
             SuspendedIdentity(
-                subjectHash = SuspendedIdentity.hash(provider = SocialProvider.KAKAO, subject = SUBJECT),
+                subjectHash = hmacHasher.hash("KAKAO:$SUBJECT"),
                 bannedUntil = bannedUntil,
             ),
         )

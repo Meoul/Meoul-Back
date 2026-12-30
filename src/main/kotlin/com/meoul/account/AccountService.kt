@@ -1,6 +1,7 @@
 package com.meoul.account
 
 import com.meoul.global.error.DomainException
+import com.meoul.global.security.HmacHasher
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -14,6 +15,7 @@ class AccountService(
     private val consentService: ConsentService,
     private val tokenService: TokenService,
     private val userService: UserService,
+    private val hmacHasher: HmacHasher,
 ) {
     @Transactional
     fun signIn(
@@ -21,11 +23,7 @@ class AccountService(
         subject: String,
         consentVersion: Int?,
     ): SocialSignInResponse {
-        val identityHash =
-            SuspendedIdentity.hash(
-                provider = provider,
-                subject = subject,
-            )
+        val identityHash = hmacHasher.hash("${provider.name}:$subject")
         socialAccountRepository.lockIdentity(identityHash)
         val account =
             socialAccountRepository.findByProviderAndSubject(
@@ -34,7 +32,12 @@ class AccountService(
             )
         val user =
             if (account == null) {
-                signUp(provider, subject, identityHash, consentVersion)
+                signUp(
+                    provider = provider,
+                    subject = subject,
+                    identityHash = identityHash,
+                    consentVersion = consentVersion,
+                )
             } else {
                 appUserRepository.findActiveByIdForUpdate(account.userId)
                     ?: throw DomainException.Unauthorized()
