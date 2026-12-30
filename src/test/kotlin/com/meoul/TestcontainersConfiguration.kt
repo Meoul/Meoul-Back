@@ -20,8 +20,11 @@ class TestcontainersConfiguration {
 
     // CI에는 application-local.yml이 없어 테스트 전용 키를 넣는다.
     @Bean
-    fun testJwtSecret(): DynamicPropertyRegistrar =
+    fun testSecrets(): DynamicPropertyRegistrar =
         DynamicPropertyRegistrar { registry ->
             registry.add("meoul.jwt.secret") { "test-only-jwt-secret-0123456789abcdef" }
+            registry.add("meoul.auth.kakao.app-id") { "1234" }
+            registry.add("meoul.auth.google.client-ids") { "test-google-client" }
+            registry.add("meoul.auth.apple.audiences") { "test-apple-audience" }
         }
 }
