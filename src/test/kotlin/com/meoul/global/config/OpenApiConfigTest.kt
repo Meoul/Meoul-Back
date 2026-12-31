@@ -44,4 +44,19 @@ class OpenApiConfigTest(
             jsonPath("$.components.schemas.UserResponse.properties.admin") { doesNotExist() }
         }
     }
+
+    @Test
+    fun `YAML 문서도 토큰 없이 열린다`() {
+        mvc.get("/v3/api-docs.yaml").andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `로그인과 토큰 갱신에는 자물쇠가 없고 로그아웃에는 있다`() {
+        mvc.get("/v3/api-docs").andExpect {
+            jsonPath("$.security[0].bearerAuth") { exists() }
+            jsonPath("$.paths['/auth/social'].post.security") { isEmpty() }
+            jsonPath("$.paths['/auth/refresh'].post.security") { isEmpty() }
+            jsonPath("$.paths['/auth/logout'].post.security") { doesNotExist() }
+        }
+    }
 }

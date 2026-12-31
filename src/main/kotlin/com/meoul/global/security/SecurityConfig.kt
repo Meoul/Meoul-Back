@@ -32,7 +32,13 @@ class SecurityConfig(
                         "/gifts/{code}",
                         "/tracks/{id}/preview",
                     ).requestMatchers(HttpMethod.GET, "/actuator/health")
-                    .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
+                    .requestMatchers(
+                        HttpMethod.GET,
+                        "/swagger-ui.html",
+                        "/swagger-ui/**",
+                        "/v3/api-docs/**",
+                        "/v3/api-docs.yaml",
+                    )
             }.stateless()
             .authorizeHttpRequests { it.anyRequest().permitAll() }
             .build()
