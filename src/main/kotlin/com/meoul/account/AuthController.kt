@@ -11,8 +11,14 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/auth")
 class AuthController(
+    private val socialSignInService: SocialSignInService,
     private val tokenService: TokenService,
 ) {
+    @PostMapping("/social")
+    fun signIn(
+        @Valid @RequestBody request: SocialSignInRequest,
+    ): SocialSignInResponse = socialSignInService.signIn(request)
+
     @PostMapping("/refresh")
     fun refresh(
         @Valid @RequestBody request: RefreshTokenRequest,
