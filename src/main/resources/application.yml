@@ -6,12 +6,19 @@ spring:
   threads:
     virtual:
       enabled: true
+  jackson:
+    datatype:
+      enum:
+        fail-on-numbers-for-enums: true
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
   flyway:
     locations: classpath:db/migration
+
+server:
+  forward-headers-strategy: native
 
 management:
   endpoints:
