@@ -39,3 +39,9 @@ meoul:
 
   api:
     base-url: ${MEOUL_API_BASE_URL:}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
