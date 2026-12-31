@@ -18,6 +18,11 @@ class ApiExceptionHandlerTest {
             .build()
 
     @Test
+    fun `잘못된 요청은 400을 반환한다`() {
+        verifyError(DomainException.BadRequest(), 400, "bad_request", "잘못된 요청이에요")
+    }
+
+    @Test
     fun `이미 가져간 핀은 409를 반환한다`() {
         verifyError(DomainException.PinTaken(), 409, "pin_taken", "다른 사람이 먼저 가져갔어요")
     }

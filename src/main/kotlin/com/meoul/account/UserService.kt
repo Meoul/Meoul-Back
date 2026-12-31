@@ -1,6 +1,7 @@
 package com.meoul.account
 
 import com.meoul.global.error.DomainException
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Year
@@ -40,6 +41,14 @@ class UserService(
         )
         return responseWithoutNotice(user)
     }
+
+    @Transactional(readOnly = true)
+    fun getPocketCapacity(userId: Long): Int =
+        appUserRepository
+            .findByIdOrNull(userId)
+            ?.takeIf { it.withdrawnAt == null }
+            ?.pocketCapacity
+            ?: throw DomainException.Unauthorized()
 
     private fun findUser(userId: Long): AppUser =
         appUserRepository.findActiveByIdForUpdate(userId) ?: throw

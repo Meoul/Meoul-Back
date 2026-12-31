@@ -35,6 +35,8 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
 
     private fun statusOf(e: DomainException): Int =
         when (e) {
+            is DomainException.BadRequest -> 400
+
             is DomainException.PinTaken -> 409
 
             is DomainException.Unauthorized,
