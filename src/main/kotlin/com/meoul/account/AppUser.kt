@@ -83,6 +83,10 @@ class AppUser(
 
     fun takeNotice(): PendingNotice? = pendingNotice.also { pendingNotice = null }
 
+    fun inheritWriteBan(until: Instant) {
+        writeBanUntil = until
+    }
+
     fun writeBanUntilAt(now: Instant): Instant? = writeBanUntil?.takeIf { it > now }
 
     companion object {
