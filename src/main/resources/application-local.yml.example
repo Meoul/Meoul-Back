@@ -38,7 +38,7 @@ meoul:
       environment: ${MEOUL_STORE_APPLE_ENVIRONMENT:}
 
   api:
-    base-url: ${MEOUL_API_BASE_URL:}
+    base-url: ${MEOUL_API_BASE_URL:http://localhost:8080}
 
 springdoc:
   api-docs:

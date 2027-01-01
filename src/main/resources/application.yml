@@ -32,3 +32,23 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+
+meoul:
+  api:
+    base-url: ${MEOUL_API_BASE_URL:http://localhost:8080}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "!local"
+
+meoul:
+  api:
+    base-url: ${MEOUL_API_BASE_URL}
