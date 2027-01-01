@@ -63,6 +63,36 @@ class TrackService(
 
         val mappings = providerMappingRepository.findAllByTrackId(trackId)
 
+        return toTrackResponse(track, mappings)
+    }
+
+    @Transactional(readOnly = true)
+    fun findTracksByIds(trackIds: Collection<Long>): List<TrackResponse> {
+        if (trackIds.isEmpty()) {
+            return emptyList()
+        }
+
+        val tracks =
+            trackRepository
+                .findAllById(trackIds)
+                .associateBy { it.id }
+
+        val mappings =
+            providerMappingRepository
+                .findAllByTrackIdIn(trackIds)
+                .groupBy { it.trackId }
+
+        return trackIds.mapNotNull { trackId ->
+            val track = tracks[trackId] ?: return@mapNotNull null
+
+            toTrackResponse(track, mappings[trackId].orEmpty())
+        }
+    }
+
+    private fun toTrackResponse(
+        track: Track,
+        mappings: List<ProviderMapping>,
+    ): TrackResponse {
         val appleMusicId =
             mappings
                 .filter { it.provider == "APPLE_MUSIC" }
@@ -78,7 +108,7 @@ class TrackService(
 
         val previewUrl =
             if (track.previewUrl != null) {
-                "${apiProperties.baseUrl.trimEnd('/')}/tracks/$trackId/preview"
+                "${apiProperties.baseUrl.trimEnd('/')}/tracks/${track.id}/preview"
             } else {
                 null
             }

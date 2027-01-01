@@ -164,6 +164,45 @@ class TrackServiceTest(
             .isEqualTo("https://api.example.test/tracks/$trackId/preview")
     }
 
+    @Test
+    fun `여러 곡을 조회하면 요청한 순서대로 곡 정보를 반환한다`() {
+        val firstId =
+            trackService.saveTrack(
+                track = createTrack(isrc = "KRABC2600001"),
+                providerTrackId = "12345678",
+                deepLink = null,
+            )
+
+        val secondId =
+            trackService.saveTrack(
+                track = createTrack(isrc = "KRABC2600002"),
+                providerTrackId = "87654321",
+                deepLink = null,
+            )
+
+        val responses =
+            trackService.findTracksByIds(
+                listOf(secondId, -1L, firstId),
+            )
+
+        assertThat(responses).hasSize(2)
+        assertThat(responses.map { it.id })
+            .containsExactly(secondId.toString(), firstId.toString())
+
+        assertThat(responses[0].appTrackIds)
+            .containsEntry("appleMusic", "87654321")
+
+        assertThat(responses[1].appTrackIds)
+            .containsEntry("appleMusic", "12345678")
+    }
+
+    @Test
+    fun `빈 곡 ID 목록을 조회하면 빈 목록을 반환한다`() {
+        val responses = trackService.findTracksByIds(emptyList())
+
+        assertThat(responses).isEmpty()
+    }
+
     private fun createTrack(
         isrc: String? = "KRABC2600001",
         previewUrl: String? = null,

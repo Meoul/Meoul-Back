@@ -9,4 +9,6 @@ interface ProviderMappingRepository : JpaRepository<ProviderMapping, Long> {
     ): ProviderMapping?
 
     fun findAllByTrackId(trackId: Long): List<ProviderMapping>
+
+    fun findAllByTrackIdIn(trackIds: Collection<Long>): List<ProviderMapping>
 }
