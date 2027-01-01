@@ -25,6 +25,12 @@ class UserService(
             ?.let { ZoneId.of(it.timeZone) }
             ?: throw DomainException.Unauthorized()
 
+    @Transactional(readOnly = true)
+    fun requireActive(userId: Long) {
+        val user = appUserRepository.findByIdOrNull(userId)
+        if (user == null || user.withdrawnAt != null) throw DomainException.Unauthorized()
+    }
+
     @Transactional
     fun update(
         userId: Long,

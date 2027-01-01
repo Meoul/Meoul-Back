@@ -34,6 +34,7 @@ class JournalService(
 
     @Transactional(readOnly = true)
     fun map(userId: Long): JourneyMapResponse {
+        userService.requireActive(userId)
         val now = Instant.now()
         val totals = journalRepository.countTotals(userId = userId, now = now)
         return JourneyMapResponse(

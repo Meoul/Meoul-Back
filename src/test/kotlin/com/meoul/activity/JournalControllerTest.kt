@@ -318,6 +318,7 @@ class JournalControllerTest(
         jdbcTemplate.update("UPDATE app_user SET withdrawn_at = now() WHERE id = ?", user.id)
 
         summary().andExpect { status { isUnauthorized() } }
+        map().andExpect { status { isUnauthorized() } }
     }
 
     @Test
