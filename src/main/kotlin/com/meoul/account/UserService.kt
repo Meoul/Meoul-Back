@@ -1,6 +1,7 @@
 package com.meoul.account
 
 import com.meoul.global.error.DomainException
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Year
@@ -14,6 +15,20 @@ class UserService(
     fun getMe(userId: Long): UserResponse {
         val user = findUser(userId)
         return UserResponse.of(user, notice = user.takeNotice())
+    }
+
+    @Transactional(readOnly = true)
+    fun getTimeZone(userId: Long): ZoneId =
+        appUserRepository
+            .findByIdOrNull(userId)
+            ?.takeIf { it.withdrawnAt == null }
+            ?.let { ZoneId.of(it.timeZone) }
+            ?: throw DomainException.Unauthorized()
+
+    @Transactional(readOnly = true)
+    fun requireActive(userId: Long) {
+        val user = appUserRepository.findByIdOrNull(userId)
+        if (user == null || user.withdrawnAt != null) throw DomainException.Unauthorized()
     }
 
     @Transactional
