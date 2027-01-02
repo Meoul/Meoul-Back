@@ -4,6 +4,41 @@
 
 머울의 API 서버입니다.
 
+## 프로젝트 소개
+
+머울은 장소에 노래와 쪽지를 남기고, 그 자리를 지나는 사람이 발견해 듣는 서비스입니다.
+한 자리에는 한 노래만 머물고, 그 노래를 가져가려면 내 노래를 놓고 가야 합니다.
+
+## 역할 분담
+
+| 이름 | 담당 |
+| --- | --- |
+| 두리 | 음악, 별사탕, 결제, 쪽지함, 답장 |
+| 말리부 | 핀, 교환, 보관함, 만료 |
+| 지니 | 계정, 알림, 기록, 신고, 선물 |
+
+## 기술 스택
+
+| 영역 | 기술 |
+| --- | --- |
+| 언어, 프레임워크 | Kotlin 2.3, Spring Boot 4.1, Java 21 |
+| 빌드 | Gradle (Kotlin DSL) |
+| DB | PostgreSQL 17 + PostGIS 3.5, Spring Data JPA, Flyway |
+| 로컬 환경 | Docker Compose |
+| 인증 | Spring Security (JWT) |
+| API 문서 | Swagger (springdoc-openapi) |
+| 테스트 | JUnit 5, Testcontainers, Konsist |
+| 품질 | ktlint, GitHub Actions, CodeRabbit |
+
+## AI 사용 방안
+
+| 이름 | 사용하는 AI | 활용 방법 |
+| --- | --- | --- |
+| 공통 | CodeRabbit | PR 자동 리뷰 |
+| 두리 | ChatGPT | ERD·API 명세 정합성 검토, 비즈니스 로직 구현 보조, 테스트 코드 작성 및 디버깅 |
+| 말리부 | Claude, Claude Code | ERD·API 명세 정합성 검토, 핀·보관함 기능 구현 보조, 동시성 테스트 작성 및 코드 리뷰 |
+| 지니 | Claude | ERD·API 명세 정합성 검토, 계정·알림·기록 기능 구현 보조, 푸시 전 코드 점검 |
+
 ## 시작하기
 
 Docker가 켜져 있으면 `compose.yaml`의 PostgreSQL(PostGIS)이 함께 뜹니다.
@@ -12,12 +47,6 @@ Docker가 켜져 있으면 `compose.yaml`의 PostgreSQL(PostGIS)이 함께 뜹�
 ./gradlew bootRun
 ```
 
-| 항목 | 버전 |
-| --- | --- |
-| Kotlin | 2.3 |
-| Spring Boot | 4.1 |
-| Java | 21 |
-| DB | PostgreSQL 17 + PostGIS |
 
 ## 폴더 구조
 
